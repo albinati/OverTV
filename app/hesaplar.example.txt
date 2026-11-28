@@ -17,3 +17,7 @@ Casa | http://SERVIDOR:PORTA | USUARIO | SENHA
 # "preferida" entra no topo; "fileira" entra mais abaixo, antes de "Nacionais".
 # preferida: Senhor dos Anéis e afins | senhor dos an[eé]is|hobbit|game of thrones
 # fileira: Cavaleiros do Zodíaco | cavaleiros do zod|saint seiya
+# Personalização (opcional): nome do app na TV, iniciais do ícone e quem usa a TV
+# app: Cine da Família
+# iniciais: A&B
+# familia: Ana, Bia, Caio

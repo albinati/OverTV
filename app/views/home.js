@@ -59,9 +59,10 @@
             var brand = U.el('div', 'topbar__brand hm__brand');
             var mark = U.el('div', 'logo-mark');
             mark.appendChild(U.el('span', 'logo-mark__play'));
+            App.UI.Brand.mark(mark);
             brand.appendChild(mark);
-            var word = U.el('span', '', 'Over');
-            word.appendChild(U.el('b', '', 'TV'));
+            var word = U.el('span');
+            App.UI.Brand.word(word);
             brand.appendChild(word);
             navEl.appendChild(brand);
 
@@ -157,8 +158,8 @@
 
         function showFeatured() {
             if (featuredList.length) { showItem(featuredList[featuredAt % featuredList.length], 'Em destaque', true); return; }
-            var name = App.Presets.ownerName();
-            hero(U.longDate(new Date()), U.greeting() + (name ? ', ' + name : '') + '!', '', 'O que vamos assistir hoje?', '');
+            var names = App.UI.Brand.names();
+            hero(U.longDate(new Date()), App.UI.Brand.greeting(), names, 'O que vamos assistir hoje?', '');
         }
 
         /* ---------------- Fileiras ---------------- */

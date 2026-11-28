@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Empacota ./app, assina com os certificados Samsung em ./certs e instala na TV.
+# Personalização (fora do git): as linhas "# app: Nome" e "# iniciais: A&B" do
+# app/hesaplar.txt trocam o nome do app na TV e geram o ícone com as iniciais,
+# numa cópia do app em .deploy/app (o ./app versionado não muda).
 # Uso: ./deploy.sh            (TV em Developer Mode, mesmo Wi-Fi)
 #      TV_IP=192.168.1.231 ./deploy.sh
 set -euo pipefail
@@ -9,14 +12,24 @@ TV_IP="${TV_IP:?defina TV_IP no .env ou no ambiente}"
 PASS="${CERT_PASS:?defina CERT_PASS no .env (senha dos .p12)}"
 APP_ID=IptvPlyr01.IPTVPlayer
 
-# 1. Assina (node-forge, sem Tizen Studio)
-[ -d tools/tizen-cli/node_modules ] || (cd tools/tizen-cli && npm install --silent --no-audit --no-fund)
-rm -f app/*.wgt app/.manifest.tmp
-(cd app && node ../tools/tizen-cli/cli.js build . -t wgt -o ../IPTVPlayer.wgt \
-  --author ../certs/samsung/author.p12 --authorPwd "$PASS" \
-  --distributor ../certs/samsung/distributor.p12 --distributorPwd "$PASS")
+# 1. Cópia do app com nome / ícone da família
+rm -rf .deploy && mkdir -p .deploy && cp -r app .deploy/app
+rm -f .deploy/app/*.wgt .deploy/app/.manifest.tmp
+APP_NAME=$(grep -oP '^#\s*app\s*:\s*\K.+' app/hesaplar.txt 2>/dev/null | head -1 | sed 's/[[:space:]]*$//') || true
+INITIALS=$(grep -oP '^#\s*iniciais\s*:\s*\K.+' app/hesaplar.txt 2>/dev/null | head -1 | sed 's/[[:space:]]*$//') || true
+if [ -n "$APP_NAME" ]; then
+  XML_NAME=$(printf '%s' "$APP_NAME" | sed 's/&/\&amp;/g; s/</\&lt;/g')
+  sed -i "s|<name>[^<]*</name>|<name>${XML_NAME//&/\\&}</name>|" .deploy/app/config.xml
+fi
+[ -n "$INITIALS" ] && python3 tools/make_icon.py "$INITIALS" .deploy/app/icon.png
 
-# 2. Envia e instala pelo sdb (imagem Docker x86 com o Tizen CLI oficial)
+# 2. Assina (node-forge, sem Tizen Studio)
+[ -d tools/tizen-cli/node_modules ] || (cd tools/tizen-cli && npm install --silent --no-audit --no-fund)
+(cd .deploy/app && node ../../tools/tizen-cli/cli.js build . -t wgt -o ../../IPTVPlayer.wgt \
+  --author ../../certs/samsung/author.p12 --authorPwd "$PASS" \
+  --distributor ../../certs/samsung/distributor.p12 --distributorPwd "$PASS")
+
+# 3. Envia e instala pelo sdb (imagem Docker x86 com o Tizen CLI oficial)
 docker image inspect tizen-cli >/dev/null 2>&1 || docker build --platform linux/amd64 -t tizen-cli tools/tizen-docker
 rm -rf .deploy && mkdir .deploy && cp IPTVPlayer.wgt certs/samsung/device-profile.xml .deploy/ && chmod -R 777 .deploy
 docker run --rm --platform linux/amd64 --network host -v "$PWD/.deploy:/d" tizen-cli bash -c "

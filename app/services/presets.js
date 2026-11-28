@@ -309,10 +309,20 @@
        já mostrar antes de o arquivo ser lido de novo */
     var K_OWNER = 'presets.ownerName';
     var ownerName = App.Storage.get(K_OWNER, '') || '';
+    /* Personalização: "# app: Nome", "# iniciais: A&B", "# familia: Ana, Bia, Caio" */
+    var K_BRAND = 'presets.brand';
+    var brand = App.Storage.get(K_BRAND, null) || { name: '', initials: '', family: [] };
+
+    function line(text, key) {
+        var m = new RegExp('^\\s*#\\s*' + key + '\\s*[:|]\\s*(.+?)\\s*$', 'im').exec(text || '');
+        return m ? m[1] : '';
+    }
 
     App.Presets = {
         FILE: FILE,
         ownerName: function () { return ownerName; },
+        /** @returns {{name, initials, family: string[]}} */
+        brand: function () { return brand; },
         parse: parse,
         importAll: importAll,
 
@@ -323,9 +333,11 @@
          */
         load: function () {
             return readFile().then(function (text) {
-                var nm = /^\s*#\s*nome\s*[:|]\s*(.+?)\s*$/im.exec(text || '');
-                ownerName = nm ? nm[1] : '';
+                ownerName = line(text, 'nome');
+                brand = { name: line(text, 'app'), initials: line(text, 'iniciais'),
+                          family: line(text, 'familia').split(/\s*,\s*|\s+e\s+/).filter(Boolean) };
                 App.Storage.trySet(K_OWNER, ownerName);
+                App.Storage.trySet(K_BRAND, brand);
                 var entries = parse(text);
                 var res = importAll(entries);
                 if (res.found) {

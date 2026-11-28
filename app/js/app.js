@@ -66,11 +66,12 @@
     var splashShownAt = 0;
 
     function fillSplashText() {
-        var hello = document.getElementById('splash-hello');
-        var date = document.getElementById('splash-date');
-        var name = App.Presets && App.Presets.ownerName();
-        if (hello) { hello.textContent = U.greeting() + (name ? ', ' + name : ''); }
-        if (date) { date.textContent = U.longDate(new Date()); }
+        var el = function (id) { return document.getElementById(id); };
+        if (el('splash-word')) { App.UI.Brand.word(el('splash-word')); }
+        if (el('splash-mark')) { App.UI.Brand.mark(el('splash-mark')); }
+        if (el('splash-hello')) { el('splash-hello').textContent = App.UI.Brand.greeting(); }
+        if (el('splash-names')) { el('splash-names').textContent = App.UI.Brand.names(); }
+        if (el('splash-date')) { el('splash-date').textContent = U.longDate(new Date()); }
     }
 
     function splashStatus(text) {

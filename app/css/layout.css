@@ -123,6 +123,15 @@ body.player-active .app { background: transparent; }
     border-top: .6rem solid transparent; border-bottom: .6rem solid transparent;
 }
 .logo-mark__ring { display: none; }
+/* Iniciais da família no lugar do play */
+.logo-mark__txt {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    display: none; align-items: center; justify-content: center;
+    font-size: .9rem; font-weight: 800; letter-spacing: -.03em; color: #fff;
+}
+.logo-mark.has-txt .logo-mark__txt { display: flex; }
+.logo-mark.has-txt .logo-mark__play { display: none; }
+.logo-mark--xl .logo-mark__txt { font-size: 4.2rem; text-shadow: 0 0 2rem rgba(95,225,255,.6); }
 .logo-mark--xl { width: 13rem; height: 13rem; box-shadow: 0 0 6rem rgba(46,197,255,.35); }
 .logo-mark--xl .logo-mark__play {
     margin: -2.4rem 0 0 -1.4rem;
@@ -182,10 +191,14 @@ body.player-active .app { background: transparent; }
     margin-top: 3.5rem;
     font-size: 7rem; font-weight: 300; letter-spacing: -.02em; line-height: 1;
 }
-.splash__word span { font-weight: 700; color: #5fe1ff; }
+.splash__word b { font-weight: 700; color: #5fe1ff; }
 .splash__hello {
     margin-top: 2.5rem; font-size: 2.75rem; font-weight: 600;
     animation: splash-in 900ms 350ms cubic-bezier(.2,.8,.2,1) both;
+}
+.splash__names {
+    margin-top: .6rem; font-size: 1.7rem; font-weight: 600; color: #bfe9ff; letter-spacing: .02em;
+    animation: splash-in 900ms 450ms cubic-bezier(.2,.8,.2,1) both;
 }
 .splash__date {
     margin-top: .5rem; font-size: 1.6rem; color: var(--text-dim);

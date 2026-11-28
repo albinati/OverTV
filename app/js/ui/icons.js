@@ -33,4 +33,37 @@
             return s;
         }
     };
+
+    /* Marca do app: nome e iniciais da linha "# app:" / "# iniciais:" do
+       hesaplar.txt (App.Presets.brand); sem elas, "OverTV" com o play. */
+    function brand() { return (App.Presets && App.Presets.brand()) || {}; }
+
+    App.UI.Brand = {
+        /** Preenche o nome: 1ª palavra fina, o resto em destaque ("Over" + "TV"). */
+        word: function (el) {
+            var name = brand().name || 'OverTV';
+            var sp = name.indexOf(' ');
+            var a = sp > 0 ? name.slice(0, sp + 1) : (name === 'OverTV' ? 'Over' : name);
+            var b = sp > 0 ? name.slice(sp + 1) : (name === 'OverTV' ? 'TV' : '');
+            while (el.firstChild) { el.removeChild(el.firstChild); }
+            el.appendChild(document.createTextNode(a));
+            if (b) { var s = document.createElement('b'); s.textContent = b; el.appendChild(s); }
+        },
+        /** Logo redondo: iniciais no lugar do play, quando houver. */
+        mark: function (el) {
+            var ini = brand().initials;
+            var t = el.querySelector('.logo-mark__txt');
+            if (!t) { t = document.createElement('span'); t.className = 'logo-mark__txt'; el.appendChild(t); }
+            t.textContent = ini || '';
+            el.classList.toggle('has-txt', !!ini);
+        },
+        /** "Boa noite, família!" (ou com o nome único da linha "# nome:") */
+        greeting: function (d) {
+            var b = brand(), name = App.Presets ? App.Presets.ownerName() : '';
+            var who = b.family && b.family.length > 1 ? 'família' : (name || (b.family && b.family[0]) || '');
+            return App.Utils.greeting(d) + (who ? ', ' + who : '') + '!';
+        },
+        /** "Ana  ·  Bia  ·  Caio" */
+        names: function () { return (brand().family || []).join('  ·  '); }
+    };
 })(window.App = window.App || {});
