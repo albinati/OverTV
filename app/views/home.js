@@ -16,6 +16,7 @@
     var U = App.Utils;
     var KEY = App.Keys.KEY;
     var Icons = App.UI.Icons;
+    var log = App.Logger.get('Home');
 
     App.Views = App.Views || {};
 
@@ -46,7 +47,10 @@
         var row = -1;                 /* -1 = menu do topo */
         var tab = 0;
         var cols = {};                /* rail.id -> coluna selecionada */
-        var timers = { clock: null, agenda: null, hero: null, rotate: null };
+        var timers = { clock: null, agenda: null, hero: null, rotate: null, bg: null };
+        var shownItem = null;         /* item já desenhado no destaque */
+        var railTops = null;          /* offsetTop de cada fileira (medido uma vez) */
+        var perf = [];                /* tempo tecla -> tela, para o log */
         var agendaItems = [];
         var destroyed = false;
         var infoCache = {};           /* filme -> detalhes (sinopse, fundo) */
@@ -87,16 +91,22 @@
 
         /* ---------------- Destaque ---------------- */
 
+        /* O fundo só troca depois de 300 ms parado no item: rolando rápido,
+           a TV não baixa nem decodifica imagens de 1280 px à toa. */
         function setBg(url) {
             if (!bgImg) { return; }
+            if (timers.bg) { clearTimeout(timers.bg); timers.bg = null; }
             if (!url) { bgImg.classList.remove('is-shown'); bgImg.__url = ''; return; }
             if (bgImg.__url === url) { return; }
-            bgImg.__url = url;
-            App.UI.ImageLoader.load(bgImg.parentNode, url, function (img) {
-                if (bgImg.__url !== url) { return; }
-                bgImg.src = img.src;
-                bgImg.classList.add('is-shown');
-            });
+            timers.bg = setTimeout(function () {
+                timers.bg = null;
+                bgImg.__url = url;
+                App.UI.ImageLoader.load(bgImg.parentNode, url, function (img) {
+                    if (bgImg.__url !== url) { return; }
+                    bgImg.src = img.src;
+                    bgImg.classList.add('is-shown');
+                });
+            }, 300);
         }
 
         function hero(kicker, title, meta, text, bg) {
@@ -127,6 +137,8 @@
         }
 
         function showItem(it, railTitle, noKeys) {
+            if (shownItem === it) { return; }
+            shownItem = it;
             var bg = it.backdrop ? tmdb(it.backdrop, 'w1280') : '';
             var text = it.plot || '';
             hero(railTitle, cleanName(it.seriesName || it.name), metaOf(it), U.truncate(text, 260), bg);
@@ -151,12 +163,15 @@
         }
 
         function showAgenda(j) {
+            if (shownItem === j) { return; }
+            shownItem = j;
             var t = j.kind === 'f1' ? (j.time1.replace(/^F1 · /, 'Fórmula 1 · ') + ' — ' + j.time2) : (j.time1 + ' x ' + j.time2);
             var meta = (j.status.live ? '● ' + j.status.text : j.horario) + '   ·   ' + (j.kind === 'f1' ? j.competicao : j.competicao);
             hero('Na agenda', t + (j.placar ? '   ' + j.placar : ''), meta, 'Assista em ' + j.channel.name, '');
         }
 
         function showFeatured() {
+            if (!featuredList.length) { shownItem = null; }
             if (featuredList.length) { showItem(featuredList[featuredAt % featuredList.length], 'Em destaque', true); return; }
             var names = App.UI.Brand.names();
             hero(U.longDate(new Date()), App.UI.Brand.greeting(), names, 'O que vamos assistir hoje?', '');
@@ -230,7 +245,10 @@
                 var prev = old[r.id + '#' + r.sig];
                 if (prev && prev.el) { r.el = prev.el; r.rowEl = prev.rowEl; r.cards = prev.cards; r.countEl = prev.countEl; }
                 railsEl.appendChild(r.el || renderRail(r));
+                r.painted = null;             /* força desenhar o estado desta fileira */
             }
+            railTops = null;
+            shownItem = null;
             if (curId) {
                 row = -1;
                 for (var k = 0; k < rails.length; k++) { if (rails[k].id === curId) { row = k; } }
@@ -342,20 +360,32 @@
             for (var t = 0; t < tabEls.length; t++) { tabEls[t].classList.toggle('is-focused', row < 0 && t === tab); }
             root.classList.toggle('is-browsing', row >= 0);
 
+            /* Só mexe no que mudou: a fileira que perdeu e a que ganhou o foco.
+               Posições vêm de medidas feitas uma vez (sem forçar layout a cada tecla). */
             for (var r = 0; r < rails.length; r++) {
                 var rl = rails[r];
                 var c = Math.min(cols[rl.id] || 0, rl.cards.length - 1);
                 cols[rl.id] = c;
-                rl.el.classList.toggle('is-active', r === row);
-                if (rl.countEl) { rl.countEl.textContent = r === row ? (c + 1) + ' de ' + rl.items.length : ''; }
-                for (var i = 0; i < rl.cards.length; i++) { rl.cards[i].classList.toggle('is-focused', r === row && i === c); }
+                var active = r === row;
+                var state = (active ? 'A' : 'i') + c;
+                if (rl.painted === state) { continue; }
+                rl.el.classList.toggle('is-active', active);
+                if (rl.countEl) { rl.countEl.textContent = active ? (c + 1) + ' de ' + rl.items.length : ''; }
+                if (rl.focusEl) { rl.focusEl.classList.remove('is-focused'); rl.focusEl = null; }
+                if (active && rl.cards[c]) { rl.focusEl = rl.cards[c]; rl.focusEl.classList.add('is-focused'); }
+                if (rl.step === undefined) {
+                    rl.step = rl.cards.length > 1 ? rl.cards[1].offsetLeft - rl.cards[0].offsetLeft : 0;
+                }
                 /* a selecionada fica perto da esquerda (com uma de folga) */
-                var card = rl.cards[Math.max(0, c - 1)];
-                var x = c > 0 && card ? card.offsetLeft : 0;
-                rl.rowEl.style.transform = 'translateX(' + (-x) + 'px)';
+                rl.rowEl.style.transform = 'translateX(' + (-Math.max(0, c - 1) * rl.step) + 'px)';
+                rl.painted = state;
             }
             /* fileira ativa sobe até o topo da área de fileiras */
-            var y = row > 0 && rails[row] ? rails[row].el.offsetTop : 0;
+            if (!railTops) {
+                railTops = [];
+                for (var q = 0; q < rails.length; q++) { railTops.push(rails[q].el.offsetTop); }
+            }
+            var y = row > 0 && railTops[row] !== undefined ? railTops[row] : 0;
             railsEl.style.transform = 'translateY(' + (-y) + 'px)';
 
             var it = current();
@@ -407,7 +437,24 @@
             App.Actions.open(it, { items: rl.items.filter(function (x) { return x.type === it.type; }), index: 0 });
         }
 
+        /* Mede tecla -> tela desenhada; a cada 20 teclas manda mediana/pior para o log */
+        function measure() {
+            if (!window.requestAnimationFrame) { return; }
+            var t0 = Date.now();
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    perf.push(Date.now() - t0);
+                    if (perf.length >= 20) {
+                        perf.sort(function (a, b) { return a - b; });
+                        log.info('navegação: mediana ' + perf[perf.length >> 1] + ' ms, pior ' + perf[perf.length - 1] + ' ms');
+                        perf = [];
+                    }
+                });
+            });
+        }
+
         function move(code) {
+            measure();
             if (code === KEY.UP) {
                 if (row >= 0) { row--; paint(); }
                 return true;
@@ -511,6 +558,7 @@
                 destroyed = true;
                 if (timers.clock) { clearInterval(timers.clock); }
                 if (timers.hero) { clearTimeout(timers.hero); }
+                if (timers.bg) { clearTimeout(timers.bg); }
                 autoAgenda(false);
                 rotate(false);
                 App.Bus.off('history:change', onHist);

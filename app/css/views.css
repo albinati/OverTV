@@ -85,6 +85,8 @@
     opacity: 0; transition: opacity 450ms ease;
 }
 .hm__bg-img.is-shown { opacity: .85; animation: kenburns 24s ease-in-out infinite alternate; }
+/* Navegando nas fileiras o fundo fica parado: menos trabalho para a placa da TV */
+.hm.is-browsing .hm__bg-img.is-shown { animation: none; }
 @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07) translateX(-1.5%); } }
 .hm__shade {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
@@ -133,7 +135,7 @@
 }
 
 .hm__rails { position: absolute; left: var(--safe-x); right: 0; top: 31rem; bottom: 0; overflow: hidden; }
-.hm__rails-inner { transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
+.hm__rails-inner { transition: transform 260ms cubic-bezier(.2,.8,.2,1); will-change: transform; }
 .rail { padding-bottom: 1.25rem; }
 .rail__title { font-size: 1.6rem; font-weight: 700; margin-bottom: .2rem; color: var(--text-dim); }
 .rail.is-active .rail__title { color: #fff; }
@@ -148,6 +150,7 @@
 }
 .rail__viewport { padding: .9rem 0 .9rem .3rem; }
 .rail__row { display: flex; gap: 1.25rem; transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.rail.is-active .rail__row { will-change: transform; }
 
 .pcard {
     position: relative; flex: 0 0 10.5rem; height: 15.75rem;

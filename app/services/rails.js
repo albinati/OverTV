@@ -219,11 +219,33 @@
         });
     }
 
+    /* Fileiras da última abertura (IndexedDB): na abertura seguinte a tela
+       aparece com elas na hora, enquanto o catálogo novo é montado por trás;
+       quando fica pronto, 'rails:changed' troca pelas novas. */
+    var K_SNAP = 'rails.snap';
+    var snapTried = false;
+
+    function fresh() {
+        var p = build();
+        p.then(function (r) { App.BigStore.set(K_SNAP, r).then(null, function () { }); }, function () { });
+        return p;
+    }
+
     App.Rails = {
         /** @returns {Promise<Array<{id,title,items}>>} (Continuar assistindo vem sempre atualizado) */
         get: function () {
-            if (!memo) {
-                memo = build();
+            if (!memo && !snapTried) {
+                snapTried = true;
+                var next = fresh();
+                memo = App.BigStore.get(K_SNAP).then(function (snap) {
+                    if (!snap || !snap.length) { return next; }
+                    log.info('fileiras da última abertura;', 'montando as novas por trás');
+                    next.then(function (r) { memo = Promise.resolve(r); App.Bus.emit('rails:changed'); }, function () { });
+                    return snap;
+                }, function () { return next; });
+                memo.then(null, function () { memo = null; });
+            } else if (!memo) {
+                memo = fresh();
                 memo.then(null, function () { memo = null; });
             }
             return memo.then(function (rails) {
@@ -234,6 +256,7 @@
         invalidate: function () { memo = null; }
     };
 
-    App.Bus.on('parental:changed', function () { memo = null; });
-    App.Bus.on('profile:change', function () { memo = null; });
+    function forget() { memo = null; App.BigStore.remove(K_SNAP).then(null, function () { }); }
+    App.Bus.on('parental:changed', forget);
+    App.Bus.on('profile:change', forget);
 })(window.App = window.App || {});
