@@ -177,6 +177,7 @@
                         cast: i.cast || i.actors || '',
                         director: i.director || '',
                         genre: i.genre || '',
+                        country: i.country || '',
                         releaseDate: i.releasedate || i.release_date || '',
                         rating: i.rating || '',
                         durationSecs: U.toInt(i.duration_secs, 0),
@@ -346,6 +347,7 @@
                 rating: s.rating || s.rating_5based || '',
                 containerExtension: s.container_extension || 'mp4',
                 added: s.added || '',
+                year: s.year || '',
                 num: U.toInt(s.num, i + 1)
             });
         }
@@ -373,6 +375,8 @@
                 genre: s.genre || '',
                 rating: s.rating || '',
                 releaseDate: s.releaseDate || s.release_date || '',
+                year: s.year || '',
+                backdrop: (U.arr(s.backdrop_path)[0]) || '',
                 lastModified: s.last_modified || ''
             });
         }

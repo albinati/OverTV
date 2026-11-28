@@ -65,8 +65,8 @@
         /** @param {string} [type] 'live'|'movie'|'series'|'episode' */
         list: function (type) {
             load();
-            if (!type) { return list.slice(); }
-            return list.filter(function (x) { return x.type === type; });
+            var out = !type ? list.slice() : list.filter(function (x) { return x.type === type; });
+            return App.Parental ? App.Parental.filterSaved(out) : out;
         },
 
         count: function (type) { return F.list(type).length; },

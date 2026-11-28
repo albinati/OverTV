@@ -28,12 +28,43 @@
         buffer.push({ t: Date.now(), level: level, line: line });
         if (buffer.length > MAX_BUFFER) { buffer.shift(); }
 
+        if (remote.url || remote.pending) { remote.queue.push(level.toUpperCase() + ' ' + line); }
+
         try {
             if (level === 'error' && console.error) { console.error(line); }
             else if (level === 'warn' && console.warn) { console.warn(line); }
             else if (console.log) { console.log(line); }
         } catch (e) { /* TV'de console bazen yok */ }
     }
+
+    /* Envio opcional para o PC (tools/tvserver.py), ligado pela linha
+       "# log: http://IP_DO_PC:8766/log" do hesaplar.txt. Sem a linha,
+       nada sai da TV. */
+    var remote = { url: '', pending: true, queue: [] };
+    function flushRemote() {
+        if (!remote.url || !remote.queue.length) { return; }
+        var body = remote.queue.join('\n');
+        remote.queue.length = 0;
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', remote.url, true);
+            xhr.setRequestHeader('Content-Type', 'text/plain');
+            xhr.send(body);
+        } catch (e) { /* PC fora: ignora */ }
+    }
+    (function loadRemote() {
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', 'hesaplar.txt', true);
+            xhr.onloadend = function () {
+                var m = /^\s*#\s*log\s*[:|]\s*(\S+)/im.exec(xhr.responseText || '');
+                remote.pending = false;
+                if (m) { remote.url = m[1]; setInterval(flushRemote, 1000); flushRemote(); }
+                else { remote.queue.length = 0; }
+            };
+            xhr.send();
+        } catch (e) { remote.pending = false; remote.queue.length = 0; }
+    })();
 
     function make(tag) {
         return {

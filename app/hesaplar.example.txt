@@ -11,3 +11,9 @@ Casa | http://SERVIDOR:PORTA | USUARIO | SENHA
 # jogos: https://SEU-FEED/jogos.json
 # Canais preferidos para a Fórmula 1 (opcional, em ordem): 
 # f1: SPORTV 3, SPORTV 2, SPORTV, GLOBO
+# PIN de 4 dígitos do conteúdo adulto (sem esta linha o conteúdo adulto não abre):
+# pin: 1234
+# Fileiras extras na tela inicial (opcional, uma por linha): título | expressão regular no nome.
+# "preferida" entra no topo; "fileira" entra mais abaixo, antes de "Nacionais".
+# preferida: Senhor dos Anéis e afins | senhor dos an[eé]is|hobbit|game of thrones
+# fileira: Cavaleiros do Zodíaco | cavaleiros do zod|saint seiya

@@ -305,8 +305,14 @@
         return res;
     }
 
+    /* Nome para a saudação (linha "# nome:"); guardado para a abertura
+       já mostrar antes de o arquivo ser lido de novo */
+    var K_OWNER = 'presets.ownerName';
+    var ownerName = App.Storage.get(K_OWNER, '') || '';
+
     App.Presets = {
         FILE: FILE,
+        ownerName: function () { return ownerName; },
         parse: parse,
         importAll: importAll,
 
@@ -317,6 +323,9 @@
          */
         load: function () {
             return readFile().then(function (text) {
+                var nm = /^\s*#\s*nome\s*[:|]\s*(.+?)\s*$/im.exec(text || '');
+                ownerName = nm ? nm[1] : '';
+                App.Storage.trySet(K_OWNER, ownerName);
                 var entries = parse(text);
                 var res = importAll(entries);
                 if (res.found) {

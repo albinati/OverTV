@@ -7,12 +7,13 @@
    ============================================================ */
 :root {
     /* Yuzeyler */
-    --bg:            #070a10;
-    --bg-grad-a:     #0b111c;
-    --bg-grad-b:     #05070c;
-    --surface:       #121824;
-    --surface-2:     #1a2231;
-    --surface-3:     #232d40;
+    --bg:            #06070f;
+    --bg-grad-a:     #101a33;
+    --bg-grad-b:     #06070f;
+    --bg-grad-c:     #1d1238;     /* toque violeta, como a abertura */
+    --surface:       #11162a;
+    --surface-2:     #181f38;
+    --surface-3:     #222b4a;
     --overlay:       rgba(4, 7, 12, 0.86);
 
     /* Metin - yuksek kontrast (WCAG AA+ koyu zeminde) */
@@ -24,12 +25,14 @@
     --accent:        #2ec5ff;
     --accent-2:      #0a84ff;
     --accent-soft:   rgba(46, 197, 255, 0.16);
+    --violet:        #8b5cf6;
+    --brand-grad:    linear-gradient(135deg, #2ec5ff 0%, #6d7cff 55%, #a855f7 100%);
     --gold:          #ffc247;
     --danger:        #ff5a5f;
     --success:       #37d67a;
     --warn:          #ffb020;
 
-    --border:        rgba(255, 255, 255, 0.09);
+    --border:        rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.20);
 
     /* ODAK (focus) - kumandayla secili ogeyi ACIKCA belli eder.
@@ -50,8 +53,8 @@
     --safe-x: 3.5rem;
     --safe-y: 2.75rem;
 
-    --radius:    0.75rem;
-    --radius-lg: 1.15rem;
+    --radius:    0.9rem;
+    --radius-lg: 1.4rem;
 
     --t-fast: 120ms;
     --t-med:  200ms;

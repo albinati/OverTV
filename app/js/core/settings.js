@@ -60,7 +60,7 @@
 
         /* --- EPG --- */
         epgSource: 'auto',         /* auto (Xtream short_epg) | xmltv | off */
-        epgAutoLoad: false,        /* acilista XMLTV indirilsin mi (buyuk dosya!) */
+        epgAuto: true,             /* XMLTV baixado sozinho na abertura e a cada 6 h (em segundo plano) */
 
         /* --- Tani --- */
         logLevel: 'info'           /* debug | info | warn | error | none */

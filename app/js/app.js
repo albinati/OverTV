@@ -48,26 +48,42 @@
         splashEl = document.getElementById('splash');
         if (!splashEl) { return; }
 
+        /* 0 = desligada; qualquer outro valor liga a abertura animada, que
+           fica no mínimo SPLASH_MIN_MS e sai quando a tela inicial está
+           pronta (splashReady), ou no máximo em SPLASH_MAX_MS. */
         var seconds = App.Settings.get('splashSeconds');
-        if (seconds === undefined || seconds === null) { seconds = 2; }
+        if (seconds === 0) { hideSplash(true); return; }
 
-        if (!seconds) { hideSplash(true); return; }
-
-        /* Gorsel yuklenemezse siyah ekranda bekletme */
-        var img = document.getElementById('splash-img');
-        if (img) {
-            img.onerror = function () {
-                log.warn('acilis gorseli yuklenemedi: assets/splash.jpg');
-                hideSplash(true);
-            };
-        }
-
+        fillSplashText();
+        splashShownAt = Date.now();
         splashTimer = setTimeout(function () {
             splashTimer = null;
             hideSplash(false);
-        }, seconds * 1000);
+        }, SPLASH_MAX_MS);
+    }
 
-        log.info('acilis gorseli ' + seconds + ' sn gosterilecek');
+    var SPLASH_MIN_MS = 2800, SPLASH_MAX_MS = 15000;
+    var splashShownAt = 0;
+
+    function fillSplashText() {
+        var hello = document.getElementById('splash-hello');
+        var date = document.getElementById('splash-date');
+        var name = App.Presets && App.Presets.ownerName();
+        if (hello) { hello.textContent = U.greeting() + (name ? ', ' + name : ''); }
+        if (date) { date.textContent = U.longDate(new Date()); }
+    }
+
+    function splashStatus(text) {
+        var el = splashEl && document.getElementById('splash-status');
+        if (el && text) { el.textContent = text; }
+    }
+
+    /** A tela inicial (ou um aviso) está pronta: tira a abertura após o mínimo. */
+    function splashReady(now) {
+        if (!splashEl) { return; }
+        var wait = now ? 0 : Math.max(0, SPLASH_MIN_MS - (Date.now() - splashShownAt));
+        if (splashTimer) { clearTimeout(splashTimer); }
+        splashTimer = setTimeout(function () { splashTimer = null; hideSplash(false); }, wait);
     }
 
     /* ============================================================
@@ -221,31 +237,49 @@
        4) ACILIS AKISI
        ============================================================ */
     /* Atualização "a quente" do servidor: na abertura, pergunta ao painel do
-       provedor qual servidor a conta deve usar. Só fala com o usuário se for
-       diferente do configurado; qualquer erro é silencioso (log). */
-    function checkHubServer() {
-        if (!App.Hub || !App.Hub.isConfigured()) { return; }
+       provedor qual servidor a conta deve usar e, se for outro, troca sem
+       perguntar; qualquer erro é silencioso (log).
+       failed = o servidor configurado não respondeu ou recusou a conta (só
+       muda o log). Resolve true se a conta mudou de servidor. */
+    function checkHubServer(failed) {
+        if (!App.Hub || !App.Hub.isConfigured()) { return Promise.resolve(false); }
         var p = App.Profile.get();
-        if (!p || p.type !== 'xtream') { return; }
-        App.Hub.identify().then(function (dns) {
+        if (!p || p.type !== 'xtream') { return Promise.resolve(false); }
+        return App.Hub.identify().then(function (dns) {
             var same = dns.url.replace(/^https?:\/\//, '') === String(p.host || '').replace(/^https?:\/\//, '');
-            if (same) { return; }
-            return App.UI.Modal.confirm('Servidor atualizado no painel',
-                'O painel do provedor indica o servidor ' + dns.name + ' (' + dns.url + ') para a sua conta.\n' +
-                'Configurado agora: ' + p.host + '\n\nAtualizar a conta para o servidor indicado?',
-                { okText: 'Atualizar', defaultIndex: 0 }).then(function (yes) {
-                if (!yes) { return; }
+            if (same) { return false; }
+            log.info('trocando de servidor' + (failed ? ' (atual falhou)' : '') + ':', p.host, '->', dns.url);
+            return Promise.resolve().then(function () {
                 App.UI.Loading.show('Atualizando servidor...', { delay: 0 });
                 return App.Hub.applyServer({ host: dns.url }, function (t) { App.UI.Loading.setProgress(t); })
                     .then(function () {
                         App.UI.Loading.hide(true);
                         App.UI.Toast.success('Conta atualizada para ' + dns.name + '.');
                         App.Router.reset(App.Settings.get('startupView') === 'live' ? 'live' : 'home');
+                        return true;
                     });
             });
         }).catch(function (e) {
             App.UI.Loading.hide(true);
             log.warn('verificação do painel falhou:', App.AppError.wrap(e).detail);
+            return false;
+        });
+    }
+
+    /* Guia de programação (XMLTV) em segundo plano: na abertura e a cada
+       6 h, só com os canais da lista. Falha é silenciosa; o guia por canal
+       (short_epg) continua funcionando sem ele. */
+    var epgTimer = null;
+    function autoLoadEpg() {
+        if (epgTimer) { clearTimeout(epgTimer); }
+        epgTimer = setTimeout(autoLoadEpg, 6 * 3600 * 1000);
+        if (App.Settings.get('epgAuto') === false || App.Settings.get('epgSource') === 'off') { return; }
+        var url = App.Content.epgUrl();
+        if (!url) { return; }
+        App.Content.allEpgChannelIds().then(function (ids) {
+            return App.EPG.loadXmltv(url, { channelIds: ids });
+        }).catch(function (e) {
+            log.warn('EPG automático falhou:', App.AppError.wrap(e).detail);
         });
     }
 
@@ -255,6 +289,7 @@
            silse bile hesap burada kendiliginden geri eklenir ve giris
            ekrani hic gorunmez. Dosya yoksa/bossa hicbir sey yapmaz. */
         return App.Presets.load().then(function (res) {
+            fillSplashText();
             var done = [];
             if (res.added) { done.push(res.added === 1 ? 'conta adicionada' : (res.added + ' contas adicionadas')); }
             if (res.subtitles) { done.push('serviço de legendas configurado'); }
@@ -268,13 +303,14 @@
     function proceed() {
         if (!App.Profile.isLoggedIn()) {
             log.info('kayitli hesap yok -> giris ekrani');
+            splashReady(true);
             return App.Router.reset('login');
         }
 
         App.UI.Loading.show('Preparando...', { delay: 0 });
 
         return App.Content.init({
-            onStatus: function (t) { App.UI.Loading.setProgress(t); }
+            onStatus: function (t) { App.UI.Loading.setProgress(t); splashStatus(t); }
         }).then(function () {
             /* Xtream ise hesabi arka planda dogrula (bitis tarihi guncellensin).
                Basarisiz olsa bile onbellekten calismaya devam edebiliriz. */
@@ -289,25 +325,33 @@
                 }, function (err) {
                     var e = App.AppError.wrap(err);
                     log.warn('arka plan dogrulama basarisiz:', e.code);
-                    if (e.code === App.ERR.AUTH || e.code === App.ERR.EXPIRED) {
-                        App.UI.Modal.alert('Problema na conta', e.message).then(function () {
-                            App.Profile.logout();
-                            App.Router.reset('login');
-                        });
-                    } else {
-                        App.UI.Toast.warn('Servidor inacessível, continuando com o cache');
-                    }
+                    /* Servidor fora do ar ou conta recusada: antes de desistir,
+                       vê no painel se a conta foi movida para outro servidor. */
+                    checkHubServer(true).then(function (moved) {
+                        if (moved) { return; }
+                        if (e.code === App.ERR.AUTH || e.code === App.ERR.EXPIRED) {
+                            App.UI.Modal.alert('Problema na conta', e.message).then(function () {
+                                App.Profile.logout();
+                                App.Router.reset('login');
+                            });
+                        } else {
+                            App.UI.Toast.warn('Servidor inacessível, continuando com o cache');
+                        }
+                    });
                 });
             }
 
             App.UI.Loading.hide(true);
+            setTimeout(autoLoadEpg, 5000);   /* depois da tela inicial aparecer */
             var startView = App.Settings.get('startupView') === 'live' ? 'live' : 'home';
+            splashReady();
             return App.Router.reset(startView);
 
         }, function (err) {
             App.UI.Loading.hide(true);
             var e = App.AppError.wrap(err);
             log.error('acilis basarisiz', e.code, e.detail);
+            splashReady(true);
 
             App.UI.Modal.choose('Não foi possível iniciar', [
                 { label: 'Tentar novamente', value: 'retry', icon: '🔄' },

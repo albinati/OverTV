@@ -246,6 +246,21 @@
     U.invalidateRem = function () { _remBase = 0; };
     window.addEventListener('resize', function () { _remBase = 0; }, false);
 
+    /* ---------------- Saudação / data (pt-BR) ---------------- */
+    var DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+                 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    U.greeting = function (d) {
+        var h = (d || new Date()).getHours();
+        return h < 5 ? 'Boa noite' : (h < 12 ? 'Bom dia' : (h < 18 ? 'Boa tarde' : 'Boa noite'));
+    };
+
+    /** "sábado, 28 de novembro" */
+    U.longDate = function (d) {
+        return DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+    };
+
     /* ---------------- URL ---------------- */
 
     /** "1.2.3.4:8080" -> "http://1.2.3.4:8080" ; sondaki / ve /player_api.php temizlenir */

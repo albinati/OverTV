@@ -57,10 +57,10 @@
         list: function (type) {
             load();
             var out = type ? list.filter(function (x) { return x.type === type; }) : list.slice();
-            return out;
+            return App.Parental ? App.Parental.filterSaved(out) : out;
         },
 
-        count: function () { load(); return list.length; },
+        count: function () { return H.list().length; },
 
         /** Izlemeye baslandiginda cagrilir */
         push: function (item) {

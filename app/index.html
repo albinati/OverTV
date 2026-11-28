@@ -40,10 +40,27 @@
   normal sekilde acilir; gorsel suresi dolunca yumusak bir gecisle
   kaldirilir ve DOM'dan SILINIR (1920x1080 cozulmus goruntu ~8 MB RAM
   tutar; televizyonda bunu geri vermek onemlidir).
-  Degistirmek icin: assets/splash.jpg dosyasini kendi gorselinizle degistirin.
+  Abertura animada (só HTML/CSS, sem imagem): logo, saudação do dia com o
+  nome da linha "# nome:" do hesaplar.txt e a data. Some quando a tela
+  inicial fica pronta (mínimo de alguns segundos).
 -->
 <div id="splash" class="splash">
-    <img id="splash-img" class="splash__img" src="assets/splash.jpg" alt="">
+    <div class="splash__orb splash__orb--a"></div>
+    <div class="splash__orb splash__orb--b"></div>
+    <div class="splash__center">
+        <div class="logo-mark logo-mark--xl">
+            <span class="logo-mark__ring"></span>
+            <span class="logo-mark__ring logo-mark__ring--2"></span>
+            <span class="logo-mark__play"></span>
+        </div>
+        <div class="splash__word">Over<span>TV</span></div>
+        <div id="splash-hello" class="splash__hello">&nbsp;</div>
+        <div id="splash-date" class="splash__date">&nbsp;</div>
+    </div>
+    <div class="splash__foot">
+        <div class="splash__bar"><i></i></div>
+        <div id="splash-status" class="splash__status">Preparando seus canais</div>
+    </div>
 </div>
 
 <!-- Tum ekranlarin (view) mount edildigi kok konteyner -->
@@ -88,6 +105,7 @@
 <script src="js/ui/imageLoader.js"></script>
 <script src="js/ui/virtualList.js"></script>
 <script src="js/ui/qrcode.js"></script>
+<script src="js/ui/icons.js"></script>
 
 <!-- ---------- SERVICES ---------- -->
 <script src="services/profile.js"></script>
@@ -97,6 +115,7 @@
 <script src="services/content.js"></script>
 <script src="services/hub.js"></script>
 <script src="services/jogos.js"></script>
+<script src="services/rails.js"></script>
 <script src="services/favorites.js"></script>
 <script src="services/history.js"></script>
 <script src="services/backup.js"></script>

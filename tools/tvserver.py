@@ -64,7 +64,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
-        logline(self.rfile.read(n).decode("utf-8", "replace"))
+        for ln in self.rfile.read(n).decode("utf-8", "replace").splitlines():
+            logline(ln)
         self._hdr(204, "text/plain")
 
     def do_GET(self):

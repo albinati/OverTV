@@ -46,6 +46,7 @@
         return String(s || '').toLowerCase()
             .replace(/[áàâã]/g, 'a').replace(/[éê]/g, 'e').replace(/[íî]/g, 'i').replace(/[óôõ]/g, 'o').replace(/[úû]/g, 'u').replace(/ç/g, 'c')
             .replace(/premium/g, 'premiere').replace(/sporv/g, 'sportv')
+            .replace(/\+/g, ' plus ')               /* "SporTV+ 3" é outro canal, não o "SporTV 3" */
             .replace(/[^a-z0-9]+/g, ' ').trim();
     }
 
@@ -78,11 +79,16 @@
         };
     }
 
+    /* Canal de evento ("◷ 16:45 PSG x Lorient — XSports"): mostra um jogo
+       específico, não serve para casar outro jogo pelo nome da emissora. */
+    var EVENT = /^\s*◷|\b\d{1,2}[:h]\d{2}\b/;
+
     /** Índice nome normalizado -> canal (lista agrupada do usuário). */
     function buildIndex(channels) {
         var byKey = {}, list = [];
         for (var i = 0; i < channels.length; i++) {
             var c = channels[i];
+            if (EVENT.test(c.name || '')) { continue; }
             var base = App.Quality ? App.Quality.parse(c.name).base : c.name;
             var k = norm(base);
             if (!k) { continue; }

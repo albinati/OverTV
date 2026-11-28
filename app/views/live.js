@@ -487,6 +487,7 @@
                 });
 
                 App.Bus.on('favorites:change', onFavChange);
+                App.Bus.on('epg:loaded', onFavChange);   /* "agora" de cada canal na lista */
 
                 /* Veri yuklemesi router gecisini BLOKLAMAZ: ekran hemen acilir,
                    liste "Yukleniyor..." gosterir. Boylece yavas bir sunucuda
@@ -576,6 +577,7 @@
                 if (chanTimer) { clearTimeout(chanTimer); }
                 if (numTimer) { clearTimeout(numTimer); }
                 App.Bus.off('favorites:change', onFavChange);
+                App.Bus.off('epg:loaded', onFavChange);
                 App.UI.ImageLoader.flush();
                 if (catList) { catList.destroy(); }
                 if (chList) { chList.destroy(); }

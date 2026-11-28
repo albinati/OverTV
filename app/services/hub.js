@@ -11,7 +11,8 @@
 
    Protocolo copiado do web player oficial (painel/web/assets/js/app.js).
    Usuário e senha da conta ativa são enviados ao painel nessas chamadas.
-   Nada aqui roda sozinho: tudo parte de Configurações > Servidor.
+   Só o action=login roda sozinho (na abertura, em js/app.js); migração
+   só parte de Configurações > Servidor.
    ============================================================ */
 (function (App) {
     'use strict';

@@ -75,32 +75,117 @@
 .login__toggle { justify-content: flex-start !important; min-height: 3.5rem; margin-bottom: .25rem; }
 .login__main .srow { min-height: 4.5rem; margin: 1rem 0 0; }
 
-/* ---------------- ANA EKRAN (HOME) ---------------- */
-.home__hero { margin-bottom: 2.5rem; }
-.home__hello { font-size: 3.25rem; font-weight: 700; letter-spacing: -.02em; }
-.home__acct  { font-size: 1.375rem; color: var(--text-mute); margin-top: .5rem; }
+/* ---------------- TELA INICIAL (estilo streaming) ----------------
+   Fundo do item selecionado à direita, destaque à esquerda, fileiras
+   horizontais embaixo. Foco = anel branco + leve zoom (sem caixas). */
+.hm { overflow: hidden; }
+.hm__bg { position: absolute; right: 0; top: 0; width: 74%; height: 74%; }
+.hm__bg-img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center top;
+    opacity: 0; transition: opacity 450ms ease;
+}
+.hm__bg-img.is-shown { opacity: .85; animation: kenburns 24s ease-in-out infinite alternate; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.07) translateX(-1.5%); } }
+.hm__shade {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background:
+        linear-gradient(180deg, rgba(6,7,15,.92) 0%, rgba(6,7,15,0) 16%),
+        linear-gradient(90deg, var(--bg) 22%, rgba(6,7,15,.85) 40%, rgba(6,7,15,0) 70%),
+        linear-gradient(0deg, var(--bg) 30%, rgba(6,7,15,.6) 45%, rgba(6,7,15,0) 65%);
+}
 
-/* 4 sutun, kullanilabilir genisligi TAM doldurur (onceden sabit 26rem
-   genislikti ve sagda bos bir serit kaliyordu). */
-.home__cards { display: flex; flex-wrap: wrap; gap: 1.5rem; }
-.hcard {
-    position: relative;
-    width: calc((100% - 4.5rem) / 4); height: 16.5rem;
-    padding: 1.75rem;
-    background: linear-gradient(160deg, var(--surface-2), var(--surface));
-    border: 2px solid var(--border);
-    border-radius: var(--radius-lg);
-    display: flex; flex-direction: column; justify-content: flex-end;
-    overflow: hidden;
+.hm__nav {
+    position: absolute; left: var(--safe-x); right: var(--safe-x); top: var(--safe-y);
+    height: 4rem; display: flex; align-items: center; gap: 2.5rem;
 }
-.hcard.is-focused { transform: scale(1.04); }
-.hcard__glyph {
-    position: absolute; right: 1.25rem; top: .5rem;
-    font-size: 6.5rem; opacity: .16;
+.hm__brand { font-size: 2rem; }
+.hm__tabs { display: flex; align-items: center; gap: .5rem; }
+.hm__tab {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .55rem 1.2rem; border-radius: 2rem;
+    font-size: 1.45rem; font-weight: 600; color: var(--text-dim);
+    transition: transform var(--t-fast) ease;
 }
-.hcard__title { font-size: 2.25rem; font-weight: 700; }
-.hcard__desc  { font-size: 1.25rem; color: var(--text-mute); margin-top: .35rem; }
-.hcard__count { position: absolute; left: 1.75rem; top: 1.5rem; }
+.hm__tab .icon { width: 1.6rem; height: 1.6rem; }
+.hm__tab--icon { padding: .55rem .8rem; }
+.hm__tab.is-current { color: #fff; }
+.hm__tab.is-focused { background: #fff; color: #0b1024; transform: scale(1.06); }
+.hm__clock { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.icon { display: inline-flex; width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
+.icon svg { width: 100%; height: 100%; }
+
+.hm__hero { position: absolute; left: var(--safe-x); top: 9.5rem; width: 54rem; }
+.hm__kicker {
+    font-size: 1.15rem; font-weight: 700; color: var(--accent);
+    text-transform: uppercase; letter-spacing: .12em; margin-bottom: .6rem;
+}
+.hm__kicker::first-letter { text-transform: uppercase; }
+.hm__title {
+    font-size: 3.75rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    text-shadow: 0 .2rem 1.5rem rgba(0,0,0,.5);
+}
+.hm__meta { font-size: 1.4rem; color: var(--text-dim); margin-top: .8rem; font-weight: 600; }
+.hm__plot {
+    font-size: 1.4rem; line-height: 1.45; color: var(--text-dim); margin-top: .8rem;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.hm__rails { position: absolute; left: var(--safe-x); right: 0; top: 31rem; bottom: 0; overflow: hidden; }
+.hm__rails-inner { transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
+.rail { padding-bottom: 1.25rem; }
+.rail__title { font-size: 1.6rem; font-weight: 700; margin-bottom: .2rem; color: var(--text-dim); }
+.rail.is-active .rail__title { color: #fff; }
+.rail__count { margin-left: 1rem; font-size: 1.15rem; font-weight: 600; color: var(--text-mute); }
+.hm__keys { display: flex; gap: 2rem; margin-top: 1.1rem; font-size: 1.15rem; color: var(--text-mute); }
+.hint__key--green { border-color: rgba(55,214,122,.6); color: #8ff0b6; }
+.pcard__fav {
+    position: absolute; right: .5rem; top: .5rem; z-index: 1;
+    width: 2rem; height: 2rem; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.6); color: var(--gold); font-size: 1.1rem;
+}
+.rail__viewport { padding: .9rem 0 .9rem .3rem; }
+.rail__row { display: flex; gap: 1.25rem; transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+
+.pcard {
+    position: relative; flex: 0 0 10.5rem; height: 15.75rem;
+    border-radius: .9rem; overflow: hidden;
+    background: linear-gradient(160deg, var(--surface-3), var(--surface));
+    transition: transform 160ms ease;
+}
+.pcard__img { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.pcard__img img { width: 100%; height: 100%; object-fit: cover; }
+.pcard__fallback {
+    position: absolute; left: .8rem; right: .8rem; bottom: .8rem;
+    font-size: 1.15rem; font-weight: 600; color: var(--text-dim);
+}
+.pcard__progress { position: absolute; left: .6rem; right: .6rem; bottom: .6rem; height: .3rem; border-radius: .3rem; background: rgba(255,255,255,.25); }
+.pcard__progress i { display: block; height: 100%; border-radius: .3rem; background: var(--danger); }
+.pcard.is-focused, .acard.is-focused {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 .22rem #fff, 0 1.2rem 2.5rem rgba(0,0,0,.6);
+    z-index: 2;
+}
+
+/* Cartões da agenda (mesma fileira, formato largo) */
+.acard {
+    position: relative; flex: 0 0 25rem; height: 8.5rem;
+    padding: 1rem 1.25rem;
+    background: rgba(255,255,255,.07);
+    border-radius: 1rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden; transition: transform 160ms ease;
+}
+.acard--live { background: linear-gradient(135deg, rgba(255,90,95,.28), rgba(255,255,255,.05)); }
+.acard__top { display: flex; align-items: center; gap: .75rem; font-size: 1.1rem; }
+.acard__time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.acard__live { font-weight: 800; color: #fff; background: var(--danger); padding: .05rem .6rem; border-radius: .4rem; font-size: 1rem; }
+.acard__comp { color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard__title { font-size: 1.55rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard__ch { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; color: var(--accent); white-space: nowrap; overflow: hidden; }
+.acard__ch .icon { width: 1rem; height: 1rem; }
 
 /* ---------------- CANLI TV ---------------- */
 /* Sag panel: EPG / onizleme */

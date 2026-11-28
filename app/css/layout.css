@@ -6,7 +6,9 @@
     left: 0; top: 0;
     width: 100%; height: 100%;
     z-index: 10;
-    background: radial-gradient(120% 100% at 20% 0%, var(--bg-grad-a) 0%, var(--bg-grad-b) 70%);
+    background:
+        radial-gradient(70% 60% at 100% 0%, var(--bg-grad-c) 0%, rgba(0,0,0,0) 70%),
+        radial-gradient(120% 100% at 10% 0%, var(--bg-grad-a) 0%, var(--bg-grad-b) 70%);
 }
 
 /* Oynatici aktifken sayfayi seffaf yap ki donanim video katmani gorunsun */
@@ -38,6 +40,14 @@ body.player-active .app { background: transparent; }
     gap: 1.5rem;
 }
 .topbar__title { font-size: 2.5rem; font-weight: 700; }
+.topbar__brand { display: flex; align-items: center; gap: 1rem; font-size: 2.25rem; font-weight: 300; }
+.topbar__brand b { font-weight: 700; color: #5fe1ff; }
+.topbar__pill {
+    padding: .35rem 1rem; border-radius: 2rem;
+    background: rgba(255,255,255,.06); border: 1px solid var(--border);
+    font-size: 1.2rem; color: var(--text-dim);
+}
+.topbar__pill--warn { color: var(--warn); border-color: rgba(255,176,32,.45); }
 .topbar__spacer { flex: 1; }
 .topbar__meta {
     display: flex; align-items: center; gap: 1.25rem;
@@ -92,24 +102,113 @@ body.player-active .app { background: transparent; }
     overflow: hidden;
 }
 
-/* ---------- Acilis gorseli (splash) ---------- */
+/* ---------- Marca (logo) ----------
+   Círculo com degradê e o "play" no centro; usado na abertura (--xl) e
+   na barra do topo. Só CSS: nada para baixar. */
+.logo-mark {
+    position: relative; flex: 0 0 auto;
+    width: 3.25rem; height: 3.25rem; border-radius: 50%;
+    background: var(--brand-grad);
+    box-shadow: 0 .4rem 1.6rem rgba(46,197,255,.35);
+}
+.logo-mark::before {              /* miolo escuro */
+    content: ''; position: absolute; left: 12%; top: 12%; right: 12%; bottom: 12%;
+    border-radius: 50%; background: #0b1024;
+}
+.logo-mark__play {
+    position: absolute; left: 50%; top: 50%;
+    width: 0; height: 0;
+    margin: -.6rem 0 0 -.35rem;
+    border-left: 1.05rem solid #5fe1ff;
+    border-top: .6rem solid transparent; border-bottom: .6rem solid transparent;
+}
+.logo-mark__ring { display: none; }
+.logo-mark--xl { width: 13rem; height: 13rem; box-shadow: 0 0 6rem rgba(46,197,255,.35); }
+.logo-mark--xl .logo-mark__play {
+    margin: -2.4rem 0 0 -1.4rem;
+    border-left-width: 4.2rem; border-top-width: 2.4rem; border-bottom-width: 2.4rem;
+}
+.logo-mark--xl .logo-mark__ring {
+    display: block; position: absolute; left: -1.5rem; top: -1.5rem; right: -1.5rem; bottom: -1.5rem;
+    border: .2rem solid rgba(95,225,255,.45); border-radius: 50%;
+    animation: ring-pulse 2.4s ease-out infinite;
+}
+.logo-mark--xl .logo-mark__ring--2 { animation-delay: 1.2s; }
+@keyframes ring-pulse {
+    0%   { transform: scale(.92); opacity: .9; }
+    100% { transform: scale(1.45); opacity: 0; }
+}
+
+/* ---------- Abertura (splash) ---------- */
 .splash {
     position: absolute;
     left: 0; top: 0;
     width: 100%; height: 100%;
     z-index: 200;                 /* app (10) ve overlay (100) uzerinde */
-    background: #000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    overflow: hidden;
+    background:
+        radial-gradient(60% 70% at 85% 10%, #3b1a6e 0%, rgba(0,0,0,0) 70%),
+        radial-gradient(70% 80% at 10% 100%, #0c3a6b 0%, rgba(0,0,0,0) 70%),
+        #05060d;
     transition: opacity 450ms ease;
 }
 .splash.is-hiding { opacity: 0; }
-.splash__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;            /* 16:9 disi gorsellerde de tasma olmasin */
+/* Brilhos que flutuam devagar (só transform: barato na GPU da TV) */
+.splash__orb {
+    position: absolute; width: 50rem; height: 50rem; border-radius: 50%;
+    background: radial-gradient(circle, rgba(46,197,255,.22) 0%, rgba(46,197,255,0) 65%);
+    animation: orb-float 9s ease-in-out infinite alternate;
 }
+.splash__orb--a { left: -12rem; top: -14rem; }
+.splash__orb--b {
+    right: -14rem; bottom: -18rem;
+    background: radial-gradient(circle, rgba(168,85,247,.25) 0%, rgba(168,85,247,0) 65%);
+    animation-duration: 11s;
+}
+@keyframes orb-float {
+    from { transform: translate(0, 0); }
+    to   { transform: translate(6rem, 4rem); }
+}
+.splash__center {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: splash-in 900ms cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes splash-in {
+    from { opacity: 0; transform: translateY(2rem) scale(.96); }
+    to   { opacity: 1; transform: none; }
+}
+.splash__word {
+    margin-top: 3.5rem;
+    font-size: 7rem; font-weight: 300; letter-spacing: -.02em; line-height: 1;
+}
+.splash__word span { font-weight: 700; color: #5fe1ff; }
+.splash__hello {
+    margin-top: 2.5rem; font-size: 2.75rem; font-weight: 600;
+    animation: splash-in 900ms 350ms cubic-bezier(.2,.8,.2,1) both;
+}
+.splash__date {
+    margin-top: .5rem; font-size: 1.6rem; color: var(--text-dim);
+    animation: splash-in 900ms 500ms cubic-bezier(.2,.8,.2,1) both;
+}
+.splash__foot {
+    position: absolute; left: 0; right: 0; bottom: 5rem;
+    display: flex; flex-direction: column; align-items: center; gap: 1rem;
+}
+.splash__bar {
+    position: relative; width: 22rem; height: .3rem; overflow: hidden;
+    border-radius: .3rem; background: rgba(255,255,255,.1);
+}
+.splash__bar i {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 35%;
+    border-radius: .3rem; background: var(--brand-grad);
+    animation: bar-slide 1.4s ease-in-out infinite;
+}
+@keyframes bar-slide {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(290%); }
+}
+.splash__status { font-size: 1.25rem; color: var(--text-mute); }
 
 /* Afis izgarasi cercevesiz durur: afisler sayfa zemininde, koseleri
    panelin yuvarlak kenarinda kirpilmaz. */

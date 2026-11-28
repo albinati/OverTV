@@ -636,7 +636,9 @@
             isLive: isLive,
             displayMode: App.Settings.get('displayMode'),
             use4K: App.Settings.get('mode4K') !== false,
-            userAgent: App.Settings.get('userAgent') || ''
+            /* vazio = UA do navegador da TV: há servidor atrás de Cloudflare
+               que responde 403 ao UA padrão dos players nativos */
+            userAgent: App.Settings.get('userAgent') || navigator.userAgent || ''
         };
 
         log.info('baslatiliyor:', item.name, '|', U.truncate(url, 100));

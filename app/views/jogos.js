@@ -6,6 +6,8 @@
    OK       -> abre o canal no player (RETURN volta para a agenda)
    AZUL     -> alterna futebol: Europa / Todos os jogos
    VERMELHO -> atualizar
+   Aberta, a lista se atualiza sozinha a cada minuto (placar, ao vivo),
+   mantendo o item selecionado.
    ============================================================ */
 (function (App) {
     'use strict';
@@ -20,6 +22,7 @@
         var all = { f1: [], futebol: [] };
         var onlyEurope = true;
         var destroyed = false;
+        var timer = null;
 
         function renderRow(node, j) {
             U.empty(node);
@@ -59,7 +62,8 @@
             App.Router.go('player', { item: j.channel, context: { items: ctx, index: idx }, returnTo: 'jogos' });
         }
 
-        function build() {
+        function build(keep) {
+            var prev = keep && list ? list.getItem() : null;
             rows = [];
             var fut = all.futebol.filter(function (j) { return !onlyEurope || j.region === 'europe'; });
             if (all.f1.length) {
@@ -72,26 +76,38 @@
             var live = 0, withCh = 0;
             for (var i = 0; i < rows.length; i++) { if (!rows[i].header && rows[i].status.live) { live++; } if (!rows[i].header && rows[i].channel) { withCh++; } }
             headEl.textContent = 'AGENDA' + (live ? ('  •  ' + live + ' ao vivo agora') : '') + '  •  ' + withCh + ' com canal na sua lista';
-            list.setItems(rows, { emptyText: 'Nada na agenda', emptyIcon: '⚽', index: rows.length > 1 ? 1 : 0 });
+            var at = rows.length > 1 ? 1 : 0;
+            if (prev) {
+                for (var k = 0; k < rows.length; k++) {
+                    if (!rows[k].header && rows[k].name === prev.name && rows[k].horario === prev.horario) { at = k; break; }
+                }
+            }
+            list.setItems(rows, { emptyText: 'Nada na agenda', emptyIcon: '⚽', index: at, keepScroll: !!prev, silent: !!prev });
         }
 
-        function load(force) {
-            App.UI.Loading.show('Carregando a agenda...');
+        function load(force, quiet) {
+            if (!quiet) { App.UI.Loading.show('Carregando a agenda...'); }
             var pFut = (App.Jogos && App.Jogos.isConfigured())
                 ? App.Jogos.list(force).then(function (g) { return App.Jogos.resolve(g); }, function (e) { return []; })
                 : Promise.resolve([]);
             var pF1 = App.Jogos.f1(force).then(function (g) { return App.Jogos.resolve(g); }, function (e) { return []; });
             Promise.all([pF1, pFut]).then(function (res) {
-                App.UI.Loading.hide();
-                if (destroyed) { return; }
+                if (!quiet) { App.UI.Loading.hide(); }
+                if (destroyed || !list) { return; }
+                if (quiet && !res[0].length && !res[1].length) { return; }   /* falha momentânea: mantém o que está na tela */
                 all.f1 = res[0]; all.futebol = res[1];
                 if (!all.f1.length && !all.futebol.length) {
                     headEl.textContent = 'AGENDA';
                     list.setItems([], { emptyText: App.Jogos.isConfigured() ? 'Não foi possível carregar a agenda' : 'Agenda de futebol não configurada (linha "# jogos: URL" no hesaplar.txt)', emptyIcon: '⚽' });
                     return;
                 }
-                build();
+                build(quiet);
             });
+        }
+
+        function autoRefresh(on) {
+            if (timer) { clearInterval(timer); timer = null; }
+            if (on) { timer = setInterval(function () { load(true, true); }, 60 * 1000); }
         }
 
         return {
@@ -139,8 +155,10 @@
                 App.Nav.focus(listHost);
                 list.setActive(true);
                 load(false);
+                autoRefresh(true);
             },
-            onResume: function () { load(false); },
+            onPause: function () { autoRefresh(false); },
+            onResume: function () { load(false); autoRefresh(true); },
             onKey: function (code) {
                 if (code === KEY.RED) { load(true); return true; }
                 if (code === KEY.BLUE) { onlyEurope = !onlyEurope; build(); return true; }
@@ -148,6 +166,7 @@
             },
             unmount: function () {
                 destroyed = true;
+                autoRefresh(false);
                 if (list) { list.destroy(); }
                 list = null;
             }

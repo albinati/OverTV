@@ -64,13 +64,11 @@
         { value: 15, label: '15 segundos' },
         { value: 30, label: '30 segundos' }
     ];
+    /* Qualquer valor diferente de 0 liga a abertura animada (sai sozinha
+       quando o app fica pronto); os valores antigos continuam valendo "ligada". */
     var SPLASH_TIMES = [
-        { value: 0, label: 'Desligado' },
-        { value: 2, label: '2 segundos' },
-        { value: 3, label: '3 segundos' },
-        { value: 5, label: '5 segundos' },
-        { value: 8, label: '8 segundos' },
-        { value: 10, label: '10 segundos' }
+        { value: 0, label: 'Desligada' },
+        { value: 10, label: 'Ligada' }
     ];
     var LOG_LEVELS = [
         { value: 'info', label: 'Normal' },
@@ -290,13 +288,12 @@
                   help: 'Em quantos segundos as informações de canal/programa, exibidas\n' +
                         'ao pressionar OK no player, desaparecem.' },
 
-                { id: 'splashSeconds', glyph: '🖼', title: 'Imagem de abertura',
-                  desc: 'Imagem de boas-vindas exibida ao abrir o aplicativo.',
-                  value: labelOf(SPLASH_TIMES, s.splashSeconds),
-                  help: 'Arquivo da imagem: assets/splash.jpg\n' +
-                        'Para usar sua própria foto, substitua este arquivo\n' +
-                        '(recomendado: 1920x1080).\n\n' +
-                        'Você também pode pular pressionando qualquer tecla antes do fim do tempo.' },
+                { id: 'splashSeconds', glyph: '🖼', title: 'Abertura animada',
+                  desc: 'Saudação e data enquanto o app carrega.',
+                  value: s.splashSeconds === 0 ? 'Desligada' : 'Ligada',
+                  help: 'Sai sozinha quando a tela inicial fica pronta.\n' +
+                        'O nome da saudação vem da linha "# nome:" do hesaplar.txt.\n\n' +
+                        'Qualquer tecla do controle pula a abertura.' },
 
                 { id: 'showChannelNumbers', glyph: '🔢', title: 'Mostrar números dos canais',
                   desc: 'Coluna com o número do canal na lista.',
@@ -360,10 +357,11 @@
                   help: 'Oculta as categorias adultas (Adultos, +18, XXX...) em TV ao vivo,\n' +
                         'Filmes, Séries e na Busca.\n' +
                         'Mostrar pede o PIN e vale só até fechar o app.\n' +
-                        'Na primeira vez, o app pede para criar o PIN de 4 dígitos.' },
+                        'Sem PIN definido na instalação, o conteúdo não abre.' },
 
-                { id: 'adultPin', glyph: '🔐', title: App.Parental.hasPin() ? 'Alterar PIN' : 'Criar PIN',
-                  desc: App.Parental.hasPin() ? 'PIN definido.' : 'Nenhum PIN ainda.',
+                { id: 'adultPin', glyph: '🔐', title: 'PIN do conteúdo adulto',
+                  desc: App.Parental.pinFromFile() ? 'Definido na instalação.'
+                        : (App.Parental.hasPin() ? 'PIN definido.' : 'Nenhum PIN: conteúdo bloqueado.'),
                   help: 'PIN de 4 dígitos digitado com os números do controle.' },
 
                 { id: 'clearSubs', glyph: '💬', title: 'Limpar cache de legendas',
@@ -543,7 +541,7 @@
 
                 case 'splashSeconds':
                     var sp = App.Settings.cycle('splashSeconds', SPLASH_TIMES);
-                    App.UI.Toast.info('Imagem de abertura: ' + sp.label);
+                    App.UI.Toast.info('Abertura animada: ' + sp.label.toLowerCase());
                     refreshRows(true);
                     return;
 
