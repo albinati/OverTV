@@ -20,6 +20,7 @@
     var log = App.Logger.get('Hub');
     var token = '';            /* mig_token da sessão atual (memória) */
     var filePanel = '';        /* lido do hesaplar.txt ("# painel: URL") */
+    var fileBackups = [];      /* "# reserva: http://a, http://b" -> servidores alternativos */
 
     function panelUrl() {
         return String(App.Settings.get('hubPanel') || filePanel || '').replace(/\/+$/, '');
@@ -35,6 +36,11 @@
                 if (xhr.status !== 0 && (xhr.status < 200 || xhr.status >= 300)) { return; }
                 var m = /^\s*#\s*painel\s*[:|]\s*(\S+)/im.exec(xhr.responseText || '');
                 if (m) { filePanel = m[1]; log.info('painel do provedor configurado pelo hesaplar.txt'); }
+                var r = /^\s*#\s*reservas?\s*[:|]\s*(.+)$/im.exec(xhr.responseText || '');
+                if (r) {
+                    fileBackups = r[1].split(/[\s,]+/).filter(function (h) { return /^https?:\/\//.test(h); });
+                    log.info('servidores reserva:', fileBackups.join(', '));
+                }
             };
             xhr.send();
         } catch (e) { /* sem arquivo: recurso desligado */ }
@@ -169,6 +175,29 @@
         },
 
         /** Aplica um novo servidor/credenciais à conta ativa e recarrega o conteúdo. */
+        /** Servidores alternativos da linha "# reserva:" do hesaplar.txt */
+        backups: function () { return fileBackups.slice(); },
+
+        /** A conta ativa entra neste servidor? (player_api, auth=1) */
+        probe: function (host) {
+            var p = creds();
+            return new Promise(function (resolve) {
+                try {
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', String(host).replace(/\/+$/, '') + '/player_api.php?username=' +
+                             encodeURIComponent(p.username) + '&password=' + encodeURIComponent(p.password), true);
+                    xhr.timeout = 10000;
+                    xhr.onload = function () {
+                        var j = null;
+                        try { j = JSON.parse(xhr.responseText); } catch (e) { }
+                        resolve(!!(j && j.user_info && String(j.user_info.auth) === '1'));
+                    };
+                    xhr.onerror = xhr.ontimeout = function () { resolve(false); };
+                    xhr.send();
+                } catch (e) { resolve(false); }
+            });
+        },
+
         applyServer: function (srv, onStatus) {
             var p = creds();
             var changed = (srv.host && srv.host !== p.host) || (srv.username && srv.username !== p.username) ||

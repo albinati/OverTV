@@ -5,11 +5,13 @@
 # numa cópia do app em .deploy/app (o ./app versionado não muda).
 # Uso: ./deploy.sh            (TV em Developer Mode, mesmo Wi-Fi)
 #      TV_IP=192.168.1.231 ./deploy.sh
+#      ./deploy.sh --no-launch   (só instala, não abre o app na TV)
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] && . ./.env            # TV_IP e CERT_PASS (não versionado)
 TV_IP="${TV_IP:?defina TV_IP no .env ou no ambiente}"
 PASS="${CERT_PASS:?defina CERT_PASS no .env (senha dos .p12)}"
+LAUNCH=1; [ "${1:-}" = "--no-launch" ] && LAUNCH=0
 APP_ID=IptvPlyr01.IPTVPlayer
 
 # 1. Cópia do app com nome / ícone da família
@@ -38,5 +40,5 @@ docker run --rm --platform linux/amd64 --network host -v "$PWD/.deploy:/d" tizen
   sdb push /d/device-profile.xml /home/owner/share/tmp/sdk_tools/ 2>&1 | grep -v WARNING
   sdb push /d/IPTVPlayer.wgt /home/owner/share/tmp/sdk_tools/tmp/app.wgt 2>&1 | grep -v WARNING
   sdb shell 0 vd_appinstall $APP_ID /home/owner/share/tmp/sdk_tools/tmp/app.wgt 2>&1 | grep -E 'fail|reason|completed'
-  sdb shell 0 was_execute $APP_ID 2>&1 | grep -E 'launched|fail'"
+  [ $LAUNCH = 1 ] && sdb shell 0 was_execute $APP_ID 2>&1 | grep -E 'launched|fail' || true"
 rm -rf .deploy

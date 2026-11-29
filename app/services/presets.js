@@ -298,6 +298,20 @@
 
         App.Storage.trySet(K_IMPORTED, imported);
 
+        /* Nenhuma conta ativa (ex.: o servidor antigo recusou o login e o app
+           "saiu da conta"), mas a conta do arquivo continua salva, talvez com
+           outro servidor depois de uma troca: reativa essa; a troca automática
+           de servidor (painel) corrige o endereço depois. */
+        if (!App.Profiles.activeId() && !firstId) {
+            var saved = App.Profiles.list();
+            for (var k = 0; k < saved.length && !firstId; k++) {
+                for (var j = 0; j < entries.length; j++) {
+                    if (entries[j].type === 'xtream' && saved[k].type === 'xtream' &&
+                        saved[k].username === entries[j].username) { firstId = saved[k].id; break; }
+                }
+            }
+        }
+
         if (!App.Profiles.activeId() && firstId) {
             App.Profiles.setActive(firstId);
             res.activated = true;

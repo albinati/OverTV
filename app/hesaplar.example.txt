@@ -21,3 +21,6 @@ Casa | http://SERVIDOR:PORTA | USUARIO | SENHA
 # app: Cine da Família
 # iniciais: A&B
 # familia: Ana, Bia, Caio
+# Servidores reserva (opcional): se o atual cair e o painel não indicar outro,
+# o app tenta estes, em ordem
+# reserva: http://servidor2.exemplo, http://servidor3.exemplo

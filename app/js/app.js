@@ -242,6 +242,34 @@
        perguntar; qualquer erro é silencioso (log).
        failed = o servidor configurado não respondeu ou recusou a conta (só
        muda o log). Resolve true se a conta mudou de servidor. */
+    /* Servidor atual falhou e o painel não indicou outro: tenta, em ordem,
+       os servidores da linha "# reserva:" do hesaplar.txt. */
+    function tryBackupServers() {
+        var p = App.Profile.get();
+        if (!App.Hub || !p || p.type !== 'xtream') { return Promise.resolve(false); }
+        var bare = function (h) { return String(h || '').replace(/^https?:\/\//, '').replace(/[:\/]+.*$/, '').replace(/:80$/, ''); };
+        var list = App.Hub.backups().filter(function (h) { return bare(h) !== bare(p.host); });
+        function next(i) {
+            if (i >= list.length) { return Promise.resolve(false); }
+            return App.Hub.probe(list[i]).then(function (ok) {
+                if (!ok) { log.warn('reserva sem resposta:', list[i]); return next(i + 1); }
+                log.info('trocando para o servidor reserva:', p.host, '->', list[i]);
+                App.UI.Loading.show('Trocando de servidor...', { delay: 0 });
+                return App.Hub.applyServer({ host: list[i] }, function (t) { App.UI.Loading.setProgress(t); }).then(function () {
+                    App.UI.Loading.hide(true);
+                    App.UI.Toast.success('Servidor trocado para ' + bare(list[i]) + '.');
+                    App.Router.reset(App.Settings.get('startupView') === 'live' ? 'live' : 'home');
+                    return true;
+                }, function (e) {
+                    App.UI.Loading.hide(true);
+                    log.warn('reserva falhou:', list[i], App.AppError.wrap(e).detail);
+                    return next(i + 1);
+                });
+            });
+        }
+        return next(0);
+    }
+
     function checkHubServer(failed) {
         if (!App.Hub || !App.Hub.isConfigured()) { return Promise.resolve(false); }
         var p = App.Profile.get();
@@ -329,6 +357,8 @@
                     /* Servidor fora do ar ou conta recusada: antes de desistir,
                        vê no painel se a conta foi movida para outro servidor. */
                     checkHubServer(true).then(function (moved) {
+                        return moved || tryBackupServers();
+                    }).then(function (moved) {
                         if (moved) { return; }
                         if (e.code === App.ERR.AUTH || e.code === App.ERR.EXPIRED) {
                             App.UI.Modal.alert('Problema na conta', e.message).then(function () {
